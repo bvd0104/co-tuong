@@ -1,12 +1,14 @@
-# Thiên Hạ — Cờ tướng
+# Cờ tướng và Cờ úp
 
-Web cờ tướng chơi với máy, viết bằng HTML, CSS và JavaScript thuần. Không cần cài gói hay chạy máy chủ: mở `index.html` bằng trình duyệt là chơi được.
+Web cờ tướng và cờ úp chơi với máy, viết bằng HTML, CSS và JavaScript thuần. Không cần cài gói hay chạy máy chủ: mở `index.html` bằng trình duyệt là chơi được.
 
 ## Tính năng
 
 - Bàn cờ responsive, chọn quân Đỏ/Đen, chọn độ khó.
 - Luật đi quân, cản Mã/Tượng, Pháo ăn qua một quân, Tướng trong cung, Tốt qua sông, cấm để Tướng bị chiếu và luật hai Tướng không nhìn mặt.
-- Máy tìm kiếm minimax với cắt tỉa alpha-beta, độ sâu thay đổi theo mức.
+- Cờ úp: trừ Tướng, các quân được xáo và úp; nước đầu đi theo vị trí đang đứng, đi xong thì lật. Sĩ, Tượng đã lật được đi khắp bàn. Máy và gợi ý không biết mặt quân úp; đi lại thì các quân còn úp được xáo lại.
+- Hết nước đi là thua. Chưa có luật xử lặp nước và chiếu mãi.
+- Máy tìm kiếm minimax với cắt tỉa alpha-beta, độ sâu thay đổi theo mức, tối đa 3 giây mỗi nước; mỗi ván chọn ngẫu nhiên lối cân bằng, tấn công hoặc phòng thủ.
 - Nước đi hợp lệ, nước vừa đi và gợi ý được đánh dấu; có lịch sử và đi lại.
 
 ## Tham khảo

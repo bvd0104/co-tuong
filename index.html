@@ -3,27 +3,30 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#18231e"><title>Cờ Tướng • Đấu với máy</title>
-  <link rel="stylesheet" href="style.css?v=20261231">
+  <link rel="stylesheet" href="style.css?v=20261231f">
 </head>
 <body>
   <main class="app">
-    <header><a class="brand" href="#"><span class="brand-icon">象</span><span><b>THIÊN HẠ</b><small>CỜ TƯỚNG • ĐẤU TRÍ</small></span></a><span class="online"><i></i> SẴN SÀNG</span></header>
     <section class="layout">
       <div class="board-area">
-        <div class="player"><span class="avatar black">將</span><div><b>Máy tính</b><small id="machine-side">Quân Đen</small></div><span class="turn-tag" id="machine-turn"></span></div>
+        <div class="player" id="machine-player"><span class="avatar" id="machine-avatar">將</span><div><b>Máy</b><small id="machine-side">Quân Đen</small></div><span class="turn-tag" id="machine-turn"></span></div>
         <div class="board-frame"><div id="board" class="board" role="grid" aria-label="Bàn cờ tướng"></div></div>
-        <div class="player"><span class="avatar red">帥</span><div><b>Bạn</b><small id="human-side">Quân Đỏ</small></div><span class="turn-tag" id="human-turn">LƯỢT CỦA BẠN</span></div>
+        <div class="player" id="human-player"><span class="avatar red" id="human-avatar">帥</span><div aria-live="polite"><b id="status">Lượt của bạn</b><small id="status-sub"></small></div></div>
+        <div class="actions"><button id="undo"><i>↶</i>Đi lại</button><button id="hint"><i>✧</i>Gợi ý</button><button id="new-game" class="primary"><i>↻</i>Ván mới</button><button id="open-panel" aria-controls="panel" aria-expanded="false"><i>☰</i>Tùy chọn</button></div>
       </div>
-      <aside class="panel">
-        <div class="panel-title"><div><small>TRẬN ĐẤU CỦA BẠN</small><h1>Đấu với máy</h1></div><span class="spark">✦</span></div>
-        <div class="status-box"><span class="status-dot"></span><div><b id="status">Bạn đi trước</b><small id="status-sub">Chúc bạn có một ván cờ hay.</small></div></div>
-        <label for="level">ĐỘ KHÓ</label><select id="level"><option value="1">Dễ · Tập khai cuộc</option><option value="2" selected>Vừa · Cân bằng</option><option value="3">Khó · Thách thức</option></select>
-        <label>CHỌN QUÂN</label><div class="sides"><button id="red-side" class="side active"><span class="piece red">帥</span>Đỏ · Đi trước</button><button id="black-side" class="side"><span class="piece">將</span>Đen</button></div>
-        <div class="actions"><button id="new-game" class="primary">↻　Ván mới</button><button id="undo" class="secondary">↶　Đi lại</button></div>
-        <button id="hint" class="hint">✧　Gợi ý nước đi</button>
-        <div class="moves-head"><b>Lịch sử nước đi</b><span id="move-count">0 nước</span></div><div id="history" class="history"><div class="empty">Các nước đi sẽ xuất hiện ở đây.</div></div>
-        <footer>Luật cờ tướng chuẩn · Chơi ngay trên thiết bị</footer>
+      <div id="backdrop" class="backdrop"></div>
+      <aside class="panel" id="panel">
+        <button id="close-panel">Đóng</button>
+        <h2>Kiểu chơi</h2>
+        <div class="choices"><button id="standard-mode" class="active">Cờ tướng</button><button id="hidden-mode">Cờ úp</button></div>
+        <h2>Độ khó</h2>
+        <div class="choices"><button data-level="1" aria-pressed="false">Dễ</button><button data-level="2" class="active" aria-pressed="true">Vừa</button><button data-level="3" aria-pressed="false">Khó</button></div>
+        <h2>Bạn cầm quân</h2>
+        <div class="choices"><button id="red-side" class="active">Đỏ · đi trước</button><button id="black-side">Đen · đi sau</button></div>
+        <div id="captured" hidden><h2>Quân đã ăn</h2><div class="captured-row"><b>Bạn</b><div id="captured-human"></div></div><div class="captured-row"><b>Máy</b><div id="captured-machine"></div></div></div>
+        <h2>Nước đi <span id="move-count">0 nước</span></h2>
+        <div id="history" class="history"></div>
       </aside>
     </section>
-  </main><script src="game.js?v=20261231"></script>
+  </main><script src="game.js?v=20261231f"></script>
 </body></html>
