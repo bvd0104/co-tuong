@@ -25,3 +25,26 @@
   .board-frame { padding: 6px; }
   .panel h1 { font-size: 21px; }
 }
+
+/* Polished typography and clearer turn feedback */
+:root { color-scheme: dark; }
+body { letter-spacing: .005em; }
+header { min-height: 74px; }
+.brand b { letter-spacing: .18em; font-size: 13px; }
+.brand small { letter-spacing: .13em; }
+.panel { border-radius: 14px; background: linear-gradient(145deg,#202d26,#1b2721); border-color: #d9b87524; }
+.panel h1 { font-size: 27px; letter-spacing: -.025em; }
+.status-box { border-radius: 9px; }
+select, .side, .primary, .secondary, .hint { border-radius: 8px; }
+.primary { font-weight: 700; }
+.side { min-height: 48px; }
+.board-frame { border-radius: 8px; background: linear-gradient(145deg,#303d30,#263229); }
+.board { border-radius: 3px; }
+.piece { font-family: 'Playfair Display',serif; font-weight: 700; }
+.cell.selected .piece { box-shadow: 0 0 0 3px #f0c66c, 0 0 16px #e5bd6b99, 0 2px 5px #432b1c66; }
+.cell.legal:before { width: 25%; height: 25%; background: #344e30cc; box-shadow: 0 0 0 3px #e5d5ac33; }
+.cell.legal.capture:before { width: 80%; height: 80%; border-color: #b74436; background: #b7443622; }
+.cell.last:after { background: #eac46a66; }
+button, select { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, select:focus-visible { outline: 2px solid #e1ba6e; outline-offset: 2px; }
+@media (max-width:760px) { .panel h1 { font-size: 24px; } .player b { font-size: 14px; } }
