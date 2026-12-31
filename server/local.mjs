@@ -28,13 +28,13 @@ function readFrames(socket,onText){
     }
   });
 }
-function publish(code){
+function publish(code,say){
   const table=tables.get(code);if(!table)return;
   const {room,sockets}=table;clearTimeout(table.timer);
   if(!room.state){tables.delete(code);for(const socket of sockets.keys())socket.end(frame('',8));return}
   room.tick(Date.now());
   const present=new Set(sockets.values());
-  for(const [socket,token] of sockets)socket.write(frame(JSON.stringify(room.view(token,present))));
+  for(const [socket,token] of sockets)socket.write(frame(JSON.stringify(room.view(token,present,say))));
   const deadline=room.deadline();if(deadline)table.timer=setTimeout(publish,Math.max(0,deadline-Date.now())+5,code);
 }
 const server=http.createServer((request,response)=>{response.writeHead(426);response.end()});
@@ -45,15 +45,15 @@ server.on('upgrade',(request,socket)=>{
   socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
   readFrames(socket,text=>{
     const message=parseMessage(text);if(!message)return;
-    let table=tables.get(code);
+    let table=tables.get(code),say;
     if(message.type==='enter'){
       table??={room:new Room(),sockets:new Map()};
       const error=table.room.enter(message,Date.now());
       if(error){socket.write(frame(JSON.stringify({type:'error',error})));socket.end(frame('',8));return}
       tables.set(code,table);table.sockets.set(socket,message.token);
-    }else if(table?.sockets.has(socket))table.room.act(table.sockets.get(socket),message,Date.now());
+    }else if(table?.sockets.has(socket))say=table.room.act(table.sockets.get(socket),message,Date.now());
     else return;
-    publish(code);
+    publish(code,say);
   });
   socket.on('error',()=>{});
   socket.on('close',()=>{const table=tables.get(code);if(table?.sockets.delete(socket))publish(code)});

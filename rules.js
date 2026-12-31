@@ -70,5 +70,16 @@ function moves(b,s){
 }
 function apply(b,m){let n=b.map(x=>x.slice());n[m.to[0]][m.to[1]]=landed(n[m.from[0]][m.from[1]]);n[m.from[0]][m.from[1]]=null;return n}
 function notation(m,p,type){const glyph=p[1]==='?'?'Úp ':names[p[0]][p[1]];return `${glyph}${String.fromCharCode(65+m.from[1])}${m.capture?'×':'→'}${String.fromCharCode(65+m.to[1])}${10-m.to[0]}${p[1]==='?'?' = '+names[p[0]][type]:''}`}
+const boardKey=b=>b.map(row=>row.map(p=>p||'..').join('')).join('');
+// Lặp thế cờ. track là các thế từ lần ăn quân hoặc lật quân gần nhất: key là thế cờ, check là nước vừa đi có chiếu không.
+// Trả về số lần thế hiện tại đã xuất hiện và bên chiếu liên tục suốt vòng lặp: 'mover' là bên vừa đi, 'other' là bên kia.
+function repetition(track){
+  const last=track.length-1,same=[];
+  for(let i=last;i>=0;i-=2)if(track[i].key===track[last].key)same.push(i);
+  if(same.length<2)return{count:same.length,checker:null};
+  const first=same[Math.min(same.length,3)-1],always=from=>{for(let i=from;i>first;i-=2)if(!track[i].check)return false;return true};
+  const mover=always(last),other=always(last-1);
+  return{count:same.length,checker:mover===other?null:mover?'mover':'other'};
+}
 // Máy chủ nạp file này như một module nên lấy luật qua đây; setMode phải gọi trước mỗi lần tính vì một máy chủ giữ nhiều bàn.
-globalThis.CoTuong={openingBoard,moves,check,notation,setMode(value){mode=value}};
+globalThis.CoTuong={openingBoard,moves,check,notation,boardKey,repetition,setMode(value){mode=value}};

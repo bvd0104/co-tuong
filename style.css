@@ -191,8 +191,8 @@ button:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 3px;
 /* Bảng chọn thế: màu chữ theo số nước phải thắng, thế đã giải có nền xanh. */
 .puzzle-list { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
 .panel .puzzle-list button { min-width: 0; min-height: 38px; padding: 0; font-weight: 600; }
-.puzzle-list .solved { border-color: #5f9a63; background: #2f5a3a; }
-.puzzle-list .active { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.daily.solved, .puzzle-list .solved { border-color: #5f9a63; background: #2f5a3a; }
+.daily.active, .puzzle-list .active { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
 /* Cỡ chữ theo bề rộng bàn nên cân đối ở mọi màn hình. */
 .cell .piece { font-size: 7cqw; }
 .cell:hover .piece { transform: scale(1.045); }
@@ -215,7 +215,7 @@ button i { margin-right: 7px; font-style: normal; }
 #open-panel, #close-panel, .backdrop { display: none; }
 .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
 
-#open-stats { float: right; min-height: 34px; margin-top: -6px; font-size: 13px; }
+#open-stats, #install { float: right; min-height: 34px; margin-top: -6px; font-size: 13px; }
 .panel { margin-top: 44px; padding: 22px; border: 1px solid #d9b8752b; border-radius: 14px; background: var(--panel); }
 .panel h2 { display: flex; justify-content: space-between; margin: 20px 0 8px; color: #d8c79c; font-size: 13px; font-weight: 600; }
 .panel > h2:first-of-type { min-height: 24px; margin-top: 0; }
@@ -270,6 +270,39 @@ button i { margin-right: 7px; font-style: normal; }
 .table-code { padding: 12px; border: 1px dashed #d5ad6888; border-radius: 12px; }
 .table-code small { display: block; color: #cbcdbd; font-size: 12px; }
 .table-code b { color: #f7d98f; font-size: 34px; letter-spacing: .16em; margin-right: -.16em; }
+#install[hidden] { display: none; }
+@media (min-width: 901px) { #install { margin-right: 8px; } }
+/* Xem lại ván */
+.app:not(.review) .review-actions, .app.review .actions:not(.review-actions), .review .clock, .review .say, .app.review .tea { display: none; }
+.app.review .review-actions { display: grid; grid-template-columns: repeat(4, 1fr); }
+.review-actions button { min-width: 0; padding-inline: 4px; }
+.result .wide { width: 100%; margin-top: 8px; }
+/* Thế cờ mỗi ngày */
+.daily { width: 100%; margin-bottom: 6px; }
+.puzzle .panel .history { height: 48px; }
+.puzzle .panel .empty { padding: 12px 0; }
+/* Nói nhanh, bong bóng thoại và tỉ số */
+.board-area .player { position: relative; }
+.say { display: none; flex: none; width: 46px; min-height: 40px; padding: 0; }
+.say svg { display: block; width: 22px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.online .say { display: block; margin-left: auto; }
+.online.timed .say { margin-left: 0; }
+.online .tea, .online .say:disabled { display: none; }
+.bubble { position: absolute; z-index: 3; top: calc(100% + 1px); right: 12px; padding: 6px 12px; border-radius: 12px 2px 12px 12px; background: #f6e7c4; color: #2a2117; font-size: 13.5px; font-weight: 600; box-shadow: 0 3px 10px #0008; }
+.bubble[hidden] { display: none; }
+.say-box { padding: 12px; }
+.say-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.online #machine-name { overflow: hidden; max-width: 46vw; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
+.result .score { margin: -12px 0 16px; color: #f7d98f; font-weight: 600; }
+.result .score:empty, .online-box .score:empty { display: none; }
+.online-box .score { margin: 10px 0; }
+.online-box #online-name { margin-bottom: 10px; }
+.online-box > .primary { margin-top: 0; }
+@media (max-width: 350px) {
+  .online .player { gap: 8px; }
+  .online .player b { font-size: 14px; }
+  .online .say { width: 38px; }
+}
 /* Sổ thành tích */
 .stats { width: min(400px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 20px 16px 12px; }
 .stats h2 { font-size: 22px; }
@@ -319,7 +352,7 @@ button i { margin-right: 7px; font-style: normal; }
   .panel.open { visibility: visible; transform: none; }
   .panel h2 { margin: 12px 0 6px; }
   .panel button { min-height: 46px; }
-  #close-panel, .panel #open-stats { float: right; min-height: 36px; margin: -4px 0 0 8px; font-size: 13px; }
+  #close-panel, .panel #open-stats, .panel #install { padding-inline: 9px; float: right; min-height: 36px; margin: -4px 0 0 8px; font-size: 13px; }
   .panel > h2:first-of-type { min-height: 32px; align-items: center; }
   .history { height: 98px; }
 }

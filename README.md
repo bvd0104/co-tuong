@@ -10,6 +10,11 @@ Web cờ tướng và cờ úp chơi với máy, viết bằng HTML, CSS và Jav
 - Khung cảnh quán cóc đổi theo giờ thật (sáng, trưa, chiều, tối); chạm ly trà đá để uống. Âm thanh tạo bằng Web Audio, bật hoặc tắt được.
 - Cờ thế: 24 thế thắng trong 1, 2 hoặc 3 nước, dựng riêng cho trang này và đã giải kiểm chứng; máy luôn chống đỡ lâu nhất có thể.
 - Chơi online hai người, hai máy: mở bàn, gửi link mời hoặc mã 6 ký tự; có đồng hồ, xin hòa, đầu hàng, chơi lại đổi quân, tự nối lại khi rớt mạng, người thứ ba vào xem.
+- Online có tên người chơi, tỉ số, câu nói nhanh; chiếu mãi thì thua, thế cờ lặp ba lần thì hòa.
+- Máy suy nghĩ lâu mau như người thật: nước hiển nhiên đi nhanh, thế khó nghĩ lâu, sắp hết giờ thì đi gấp.
+- Xem lại ván đã xong: tua từng nước, máy chỉ ra nước sai nặng và nước nên đi.
+- Thế cờ mỗi ngày chung cho mọi người, đếm chuỗi ngày giải liên tiếp.
+- Cài được như ứng dụng, mất mạng vẫn chơi được với máy.
 - Hai người chơi chung một máy (cờ tướng hoặc cờ úp): chữ trên quân và thông báo của người ngồi đối diện được quay ngược về phía họ.
 - Luật đi quân, cản Mã/Tượng, Pháo ăn qua một quân, Tướng trong cung, Tốt qua sông, cấm để Tướng bị chiếu và luật hai Tướng không nhìn mặt.
 - Cờ úp: trừ Tướng, các quân được xáo và úp; nước đầu đi theo vị trí đang đứng, đi xong thì lật. Sĩ, Tượng đã lật được đi khắp bàn. Máy và gợi ý không biết mặt quân úp; đi lại thì các quân còn úp được xáo lại.

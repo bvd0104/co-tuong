@@ -29,14 +29,14 @@ export class Table extends DurableObject{
 
   async webSocketMessage(socket,text){
     const message=parseMessage(text),now=Date.now();if(!message)return;
-    const token=socket.deserializeAttachment();
+    const token=socket.deserializeAttachment();let say;
     if(message.type==='enter'){
       const error=this.room.enter(message,now);
       if(error){socket.send(JSON.stringify({type:'error',error}));socket.close(1000);return}
       socket.serializeAttachment(message.token);
-    }else if(token&&this.room.state)this.room.act(token,message,now);
+    }else if(token&&this.room.state)say=this.room.act(token,message,now);
     else return;
-    await this.publish(now);
+    await this.publish(now,null,say);
   }
 
   async webSocketClose(socket){await this.publish(Date.now(),socket)}
@@ -48,13 +48,13 @@ export class Table extends DurableObject{
     this.room.tick(now);await this.publish(now);
   }
 
-  async publish(now,leaving){
+  async publish(now,leaving,say){
     const sockets=this.ctx.getWebSockets().filter(x=>x!==leaving&&x.deserializeAttachment()),{state}=this.room;
     if(!state){await this.ctx.storage.deleteAll();for(const socket of sockets)socket.close(1000);return}
     if(!leaving)this.room.tick(now);
     await this.ctx.storage.put('state',state);
     await this.ctx.storage.setAlarm(Math.min(this.room.deadline()??Infinity,state.at+KEEP_MS));
     const present=new Set(sockets.map(x=>x.deserializeAttachment()));
-    for(const socket of sockets){try{socket.send(JSON.stringify(this.room.view(socket.deserializeAttachment(),present)))}catch{/* Kết nối vừa đứt, sẽ có sự kiện đóng riêng. */}}
+    for(const socket of sockets){try{socket.send(JSON.stringify(this.room.view(socket.deserializeAttachment(),present,say)))}catch{/* Kết nối vừa đứt, sẽ có sự kiện đóng riêng. */}}
   }
 }

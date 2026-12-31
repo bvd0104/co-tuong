@@ -145,7 +145,14 @@ const PUZZLES=[
 ];
 // puzzle là số thứ tự thế đang giải (0 là không chơi cờ thế); failed là đã đi hết số nước mà chưa thắng.
 let puzzle=0,failed=false;
-const puzzleMoves=()=>PUZZLES[puzzle-1][0],movesLeft=()=>puzzleMoves()-Math.ceil(history.length/2);
+// Thế mỗi ngày (daily.js) dùng số riêng; dailyDay là ngày của thế đang giải, tính theo giờ trên máy người chơi.
+const DAILY=1000,DAILY_KEY='co-tuong-moi-ngay';
+const today=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5);
+let dailyDay=today();
+const dailyPuzzle=day=>DAILY_PUZZLES[day%DAILY_PUZZLES.length];
+const currentPuzzle=()=>puzzle===DAILY?dailyPuzzle(dailyDay):PUZZLES[puzzle-1];
+const puzzleName=()=>puzzle!==DAILY?`Cờ thế ${puzzle}`:dailyDay===today()?'Thế hôm nay':`Thế ngày ${new Date(dailyDay*864e5).toLocaleDateString('vi-VN',{day:'numeric',month:'numeric',timeZone:'UTC'})}`;
+const puzzleMoves=()=>currentPuzzle()[0],movesLeft=()=>puzzleMoves()-Math.ceil(history.length/2);
 // Đồng hồ cờ: clockLimit là số phút mỗi bên (0 là không dùng), clock là số mili giây còn lại.
 let clockLimit=0,clock={r:0,b:0},clockAt=0,clockTimer=0,timedOut=false;
 const boardEl=document.querySelector('#board'),historyEl=document.querySelector('#history');
@@ -153,18 +160,20 @@ let board,turn='r',human='r',selected=null,legal=[],lastMove=null,history=[],sna
 // duo: hai người chơi chung một máy; human khi đó chỉ là bên ngồi phía dưới màn hình.
 // online: bàn đang chơi qua mạng (xem online.js), null là chơi trên máy này.
 let online=null;
+// review: đang xem lại ván đã xong (xem review.js), null là không.
+let review=null;
 const playerTurn=()=>online?online.state?.you===turn&&online.state.players.r!=='empty'&&online.state.players.b!=='empty':duo||turn===human,sideName=s=>s==='r'?'Quân Đỏ':'Quân Đen';
 function start(){
-  gameId++;style=Object.keys(styleNames)[Math.floor(Math.random()*3)];
+  review=null;thinkingHard=false;gameId++;style=Object.keys(styleNames)[Math.floor(Math.random()*3)];
   ({board,hidden}=openingBoard());
-  if(puzzle)board=PUZZLES[puzzle-1][1].split('/').map(row=>[...row].flatMap(x=>x>'0'&&x<='9'?Array(Number(x)).fill(null):[(x<'a'?'r':'b')+x.toLowerCase()]));
+  if(puzzle)board=currentPuzzle()[1].split('/').map(row=>[...row].flatMap(x=>x>'0'&&x<='9'?Array(Number(x)).fill(null):[(x<'a'?'r':'b')+x.toLowerCase()]));
   turn='r';selected=null;legal=[];lastMove=null;history=[];snapshots=[];busy=false;ended=false;hintMove=null;revealed={r:[],b:[]};captured=[];
   timedOut=failed=false;clock={r:clockLimit*60000,b:clockLimit*60000};clockAt=performance.now();
   render();updateStatus();recorded=0;saveGame();if(!playerTurn())scheduleAi(250);
 }
 const $=s=>document.querySelector(s);
 // Mức Dễ: chỉ rõ nước máy vừa đi bằng quân trượt, mũi tên và dòng mô tả.
-function showsMachineMove(){return !duo&&!online&&(puzzle>0||level===1)&&lastMove!==null&&turn===human}
+function showsMachineMove(){return !duo&&!online&&!review&&(puzzle>0||level===1)&&lastMove!==null&&turn===human}
 function drawArrow(m,flipped){
   const point=([r,c])=>[(flipped?8-c:c)*10,(flipped?9-r:r)*10],[x1,y1]=point(m.from),[x2,y2]=point(m.to);
   const length=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/length,uy=(y2-y1)/length;
@@ -213,15 +222,16 @@ function render(){
     el.onclick=()=>click(r,c);boardEl.append(el);
   }
   if(showsMachineMove()&&!hintMove)drawArrow(lastMove,flipped);
+  if(review?.arrow)drawArrow(review.arrow,flipped);
   for(const [id,s] of [['#human-avatar',human],['#machine-avatar',human==='r'?'b':'r']]){$(id).textContent=names[s].k;$(id).classList.toggle('red',s==='r')}
-  $('.app').classList.toggle('duo',duo);$('.app').classList.toggle('online',Boolean(online));
+  $('.app').classList.toggle('duo',duo);$('.app').classList.toggle('online',Boolean(online));$('.app').classList.toggle('review',Boolean(review));
   for(const id of ['#standard-mode','#hidden-mode'])$(id).disabled=Boolean(online);
   $('#machine-level').textContent=duo?'':{1:'Dễ',2:'Vừa',3:'Khó'}[level];$('#machine-level').className=`level level-${level}`;
   // Chế độ hai người thì updateStatus ghi lượt đi của người ngồi đối diện vào đây.
   $('#new-label').textContent=puzzle?'Làm lại':'Ván mới';
   $('.app').classList.toggle('puzzle',puzzle>0);renderPuzzles();
   if(puzzle){
-    $('#machine-name').textContent=`Cờ thế ${puzzle} · `;$('#machine-level').textContent=`${puzzleMoves()} nước`;$('#machine-level').className=`level level-${puzzleMoves()}`;
+    $('#machine-name').textContent=`${puzzleName()} · `;$('#machine-level').textContent=`${puzzleMoves()} nước`;$('#machine-level').className=`level level-${puzzleMoves()}`;
     $('#machine-side').textContent=`Đỏ đi trước, thắng trong ${puzzleMoves()} nước`;
   }else if(!duo&&!online){$('#machine-name').textContent='Máy · ';$('#machine-side').textContent=`${sideName(human==='r'?'b':'r')} · ${styleNames[style]}`}
   for(const [id,s] of [['#red-side','r'],['#black-side','b']]){$(id).classList.toggle('active',human===s);$(id).setAttribute('aria-pressed',human===s)}
@@ -229,11 +239,13 @@ function render(){
   for(const [id,value] of [['#solo-mode','solo'],['#duo-mode','duo'],['#puzzle-mode','puzzle'],['#online-mode','online']]){$(id).classList.toggle('active',opponent()===value);$(id).setAttribute('aria-pressed',opponent()===value)}
   renderCaptured();
   $('#move-count').textContent=`${history.length} nước`;
-  const cell=i=>`<span class="${i===history.length-1?'active-move':''}">${history[i]||''}</span>`;
+  const current=review?review.index-1:history.length-1;
+  const cell=i=>`<span data-ply="${i+1}" class="${i===current?'active-move':''}">${history[i]||''}</span>`;
   historyEl.innerHTML=history.length
     ? history.map((_,i)=>i%2===0?`<div class="move-row"><span>${i/2+1}.</span>${cell(i)}${cell(i+1)}</div>`:'').join('')
     : '<div class="empty">Chưa có nước đi nào.</div>';
   historyEl.scrollTop=historyEl.scrollHeight;
+  if(review)historyEl.scrollTop=Math.max(0,Math.floor(current/2)-1)*33;
 }
 // Quân đã ăn hiện thành quân thu nhỏ, cùng loại thì gộp lại kèm số lượng, quân mạnh xếp trước.
 // Cờ úp: quân úp mình ăn được thì biết mặt nên hiện tối màu; quân úp bị máy ăn thì để úp, xếp cuối, không lộ loại.
@@ -331,8 +343,9 @@ const unpackGrid=(text,size)=>Array.from({length:10},(_,r)=>Array.from({length:9
 function packStep(s){return{b:packGrid(s.board,'..'),h:packGrid(s.hidden,'.'),t:s.turn,m:s.lastMove,k:s.clock,n:[s.history.length,s.captured.length,s.revealed.r.length,s.revealed.b.length]}}
 function saveGame(){
   // Ván online nằm trên máy chủ; giữ nguyên ván đang dở trên máy này.
-  if(online)return;
-  writeStore(SAVE_KEY,{v:1,mode,human,duo,puzzle,level,style,clockLimit,timedOut,recorded,history,captured,revealed,
+  // Đang xem lại thì bàn cờ là một thế cũ, còn ván thật đã lưu từ lúc xong.
+  if(online||review)return;
+  writeStore(SAVE_KEY,{v:1,mode,human,duo,puzzle,dailyDay,level,style,clockLimit,timedOut,recorded,history,captured,revealed,
     now:packStep({board,hidden,turn,lastMove,clock,history,captured,revealed}),steps:snapshots.map(packStep)});
 }
 // Dữ liệu có thể hỏng hoặc bị sửa tay, nên kiểm tra kỹ trước khi dùng; sai thì mở ván mới.
@@ -343,7 +356,7 @@ function validSave(d){
     &&(s.m===null||(square(s.m.from)&&square(s.m.to)&&/^[kaehrcp]$/.test(s.m.type)))&&Number.isFinite(s.k.r)&&Number.isFinite(s.k.b)
     &&s.n.length===4&&s.n.every(Number.isInteger);
   return d?.v===1&&['standard','hidden'].includes(d.mode)&&['r','b'].includes(d.human)&&[1,2,3].includes(d.level)&&d.style in styleNames&&[0,5,10,15].includes(d.clockLimit)
-    &&(d.puzzle===undefined||(Number.isInteger(d.puzzle)&&d.puzzle>=0&&d.puzzle<=PUZZLES.length))
+    &&(d.puzzle===undefined||(Number.isInteger(d.puzzle)&&d.puzzle>=0&&d.puzzle<=PUZZLES.length)||(d.puzzle===DAILY&&Number.isInteger(d.dailyDay)&&d.dailyDay>=0))
     &&Array.isArray(d.history)&&d.history.every(x=>typeof x==='string'&&!/[<&]/.test(x))&&types(d.revealed.r)&&types(d.revealed.b)
     &&Array.isArray(d.captured)&&d.captured.every(x=>/^[rb]$/.test(x.side)&&/^[rcheap]$/.test(x.type))&&d.steps.length===d.history.length&&[d.now,...d.steps].every(step);
 }
@@ -351,7 +364,7 @@ function restoreGame(){
   const d=readStore(SAVE_KEY);
   try{if(!validSave(d))return false}catch{return false}
   const unpack=s=>({board:unpackGrid(s.b,2),hidden:unpackGrid(s.h,1),turn:s.t,lastMove:s.m,clock:s.k,history:d.history.slice(0,s.n[0]),captured:d.captured.slice(0,s.n[1]),revealed:{r:d.revealed.r.slice(0,s.n[2]),b:d.revealed.b.slice(0,s.n[3])}});
-  ({mode,human,style}=d);duo=d.duo===true;puzzle=d.puzzle||0;timedOut=d.timedOut===true;recorded=Number(d.recorded)||0;
+  ({mode,human,style}=d);duo=d.duo===true;puzzle=d.puzzle||0;review=null;if(puzzle===DAILY)dailyDay=d.dailyDay;timedOut=d.timedOut===true;recorded=Number(d.recorded)||0;
   ({board,hidden,turn,lastMove,clock,history,captured,revealed}=unpack(d.now));snapshots=d.steps.map(unpack);
   gameId++;setLevel(d.level);setClock(d.clockLimit);clockAt=performance.now();
   ended=isOver()||timedOut;
@@ -365,6 +378,11 @@ function readGames(){
 }
 function recordGame(){
   // Cờ thế có sổ riêng, không tính vào thắng thua với máy.
+  if(puzzle===DAILY){
+    // Chỉ giải đúng trong ngày mới được tính vào chuỗi.
+    if(!playerLost()&&dailyDay===today())writeStore(DAILY_KEY,[...new Set([...solvedDays(),dailyDay])].slice(-400));
+    renderPuzzles();return;
+  }
   if(puzzle){if(!playerLost())writeStore(PUZZLE_KEY,[...new Set([...solvedPuzzles(),puzzle])]);renderPuzzles();return}
   const winner=turn==='r'?'b':'r';recorded=Date.now();
   writeStore(GAMES_KEY,[...readGames(),{id:recorded,mode,level:duo?0:level,result:duo?winner:winner===human?'w':'l',moves:history.length}].slice(-MAX_GAMES));
@@ -392,9 +410,10 @@ function openResult(){
   if(puzzle){
     if(failed){$('#result-piece').textContent=names.b.k;$('#result-piece').classList.remove('red')}
     $('#result-title').textContent=lost?'Chưa giải được':'Giải được rồi!';
-    if(!lost)$('#result-reason').textContent=`Cờ thế ${puzzle}: chiếu bí sau ${Math.ceil(history.length/2)} nước. Đã giải ${solvedPuzzles().length}/${PUZZLES.length} thế.`;
+    if(!lost)$('#result-reason').textContent=`${puzzleName()}: chiếu bí sau ${Math.ceil(history.length/2)} nước. ${puzzle===DAILY?`Chuỗi ${dailyStreak()} ngày, mai có thế mới.`:`Đã giải ${solvedPuzzles().length}/${PUZZLES.length} thế.`}`;
   }
-  $('#result-new').textContent=!puzzle?'Chơi ván mới':lost?'Thử lại':'Thế tiếp theo';
+  $('#result-new').textContent=!puzzle?'Chơi ván mới':lost?'Thử lại':puzzle===DAILY?'Chơi thế khác':'Thế tiếp theo';
+  $('#result-review').hidden=puzzle>0;
   togglePanel(false);$('#result').showModal();playSound(lost?'lose':'win');
 }
 // Điểm vị trí: advance là số hàng đã tiến tính từ hàng cuối bên mình, x là cột.
@@ -506,7 +525,7 @@ function bestMove(s,depth,varied=false){
   const margin=varied?Math.max(VARIETY[level],history.length<6?OPENING_VARIETY:0):0;
   const seen=new Set(varied?snapshots.filter(x=>x.turn!==s).map(x=>JSON.stringify(x.board)):[]);
   const roots=ms.map(move=>{const next=apply(board,move);return{move,next,penalty:seen.has(JSON.stringify(next))?REPEAT_PENALTY:0,score:0}});
-  let choices=[roots[0]];
+  let choices=[roots[0]],changes=0;
   prepareScores(s,varied?style:'balanced');deadline=performance.now()+MAX_THINK_MS;
   try{
     for(let d=1;d<=depth;d++){
@@ -518,14 +537,46 @@ function bestMove(s,depth,varied=false){
       }
       const limit=Math.abs(best)>=MATE-REPEAT_PENALTY?best:best-margin;
       choices=scored.filter(x=>x.score>=limit).sort((a,b)=>b.score-a.score);
+      if(d>1&&choices[0]!==roots[0])changes++;
       if(best>=MATE)break;
       roots.splice(roots.indexOf(choices[0]),1);roots.unshift(choices[0]);
     }
   }catch(e){if(e!==TIMEOUT)throw e}
+  if(varied)difficulty={legal:ms.length,close:choices.length,changes,captures:ms.filter(m=>m.capture).length};
   return choices[varied?Math.floor(Math.random()*choices.length):0].move;
 }
+// Độ khó của thế cờ máy vừa tính: số nước đi được, số nước ngang điểm, số lần đổi ý khi nhìn sâu hơn, số nước ăn quân.
+let difficulty=null,thinkingHard=false;
+// Máy chờ như người thật (mili giây): nước hiển nhiên đi nhanh, thế rối thì nghĩ lâu.
+function thinkTime(m){
+  const vary=(low,high)=>(low+Math.random()*(high-low))*1000;
+  if(puzzle)return vary(.5,1.1);
+  const {legal:count,close,changes,captures}=difficulty,checked=check(board,turn);
+  const recapture=m.capture&&lastMove?.capture&&String(m.to)===String(lastMove.to);
+  let time;
+  if(count===1)time=vary(.4,.9);
+  else if(recapture)time=vary(.7,1.5);
+  else if(history.length<6)time=vary(.8,2);
+  else{
+    const hard=.3*Math.min(close-1,3)/3+.35*Math.min(changes,2)/2+.15*Math.min(captures,4)/4+(checked?.2:0);
+    time=(1.2+hard*6)*vary(.75,1.3)*{1:.8,2:1,3:1.2}[level];
+    // Thỉnh thoảng gặp thế khó thì ngồi nghĩ rất lâu.
+    if(hard>.45&&Math.random()<.2)time+=vary(2,4);
+  }
+  // Có đồng hồ thì chia giờ còn lại cho khoảng 25 nước nữa, sắp hết giờ thì đi nhanh.
+  return clockLimit?Math.min(time,Math.max(250,clock[turn]/25)):time;
+}
 function scheduleAi(delay){const id=gameId;setTimeout(()=>{if(id===gameId&&!ended)aiMove()},delay)}
-function aiMove(){if(ended||busy||playerTurn())return;const id=gameId;busy=true;updateStatus();setTimeout(()=>{if(id!==gameId)return;play(puzzle?defend():bestMove(turn,level+1,true));busy=false;updateStatus()},40)}
+function aiMove(){if(ended||busy||playerTurn())return;const id=gameId;busy=true;updateStatus();setTimeout(()=>{
+  if(id!==gameId)return;
+  const began=performance.now(),m=puzzle?defend():bestMove(turn,level+1,true),total=thinkTime(m);
+  thinkingHard=total>4500;if(thinkingHard)updateStatus();
+  // Thời gian tính thật cũng nằm trong thời gian chờ.
+  setTimeout(()=>{
+    if(id!==gameId)return;
+    busy=thinkingHard=false;if(!ended)play(m);updateStatus();
+  },Math.max(0,total-(performance.now()-began)));
+},40)}
 // Theo luật cờ tướng, bên hết nước đi là thua, kể cả khi không bị chiếu; hết giờ cũng thua.
 function showResult(){
   const lost=playerLost(),reason=lossReason();
@@ -547,9 +598,13 @@ function updateDuoStatus(){
 function updateStatus(){
   const humanTurn=turn===human;
   renderClock();
+  if(review){updateReviewStatus();return}
+  // Ván đã xong thì gợi ý không còn dùng, nhường chỗ cho xem lại ván.
+  const replay=ended&&!puzzle&&!online&&history.length>0;
+  $('#hint-label').textContent=replay?'Xem lại':'Gợi ý';
   // Cầm quân Đen mà mới có nước của máy thì chưa có gì để đi lại.
   $('#undo').disabled=busy||snapshots.length<(!duo&&human==='b'?2:1);
-  $('#hint').disabled=busy||ended||!playerTurn();
+  $('#hint').disabled=!replay&&(busy||ended||!playerTurn());
   $('#human-player').classList.toggle('active',humanTurn&&!ended);
   $('#machine-player').classList.toggle('active',!humanTurn&&!ended);
   if(online){updateOnlineStatus();return}
@@ -558,7 +613,7 @@ function updateStatus(){
   const checkNow=check(board,turn);
   $('#machine-turn').textContent=humanTurn?'':'Đang nghĩ…';
   $('#status').textContent=humanTurn?(checkNow?'Bạn đang bị chiếu!':'Lượt của bạn'):'Chờ máy đi';
-  $('#status-sub').textContent=humanTurn?(showsMachineMove()?describeMachineMove():checkNow?'Hãy cứu Tướng.':mode==='hidden'&&history.length<2?'Quân úp đi theo vị trí đang đứng.':'Chạm quân, rồi chạm điểm đến.'):(checkNow?'Máy đang bị chiếu.':'Máy đang tính nước đi.');
+  $('#status-sub').textContent=humanTurn?(showsMachineMove()?describeMachineMove():checkNow?'Hãy cứu Tướng.':mode==='hidden'&&history.length<2?'Quân úp đi theo vị trí đang đứng.':'Chạm quân, rồi chạm điểm đến.'):(checkNow?'Máy đang bị chiếu.':thinkingHard?'Thế này khó, máy đang nghĩ kỹ.':'Máy đang tính nước đi.');
   if(puzzle&&humanTurn)$('#status-sub').textContent=`${history.length?describeMachineMove()+' ':'Chiếu bí tướng Đen. '}Còn ${movesLeft()} nước.`;
 }
 function confirmRestart(){return ended||puzzle>0||history.length<2||confirm('Bỏ ván đang chơi và bắt đầu ván mới?')}
@@ -575,17 +630,28 @@ function chooseOpponent(value){
   if(online&&!askLeaveOnline())return;
   if(opponent()===value||!confirmRestart())return;
   if(value==='puzzle'){
-    // Mở thế đầu tiên chưa giải; để bảng mở để người chơi chọn thế khác nếu muốn.
-    const solved=solvedPuzzles();choosePuzzle((PUZZLES.findIndex((_,i)=>!solved.includes(i+1))+1)||1);return;
+    // Mở thế hôm nay nếu chưa giải; để bảng mở để người chơi chọn thế khác nếu muốn.
+    choosePuzzle(solvedDays().includes(today())?firstUnsolved():DAILY);return;
   }
   puzzle=0;duo=value==='duo';togglePanel(false);start();
 }
 // Cờ thế luôn là cờ tướng, người chơi cầm Đỏ và đi trước.
-function choosePuzzle(n){puzzle=n;duo=false;mode='standard';human='r';start()}
+function choosePuzzle(n){puzzle=n;if(n===DAILY)dailyDay=today();duo=false;mode='standard';human='r';start()}
 const PUZZLE_KEY='co-tuong-co-the';
 function solvedPuzzles(){const list=readStore(PUZZLE_KEY);return Array.isArray(list)?list.filter(n=>Number.isInteger(n)&&n>0&&n<=PUZZLES.length):[]}
+const firstUnsolved=()=>{const solved=solvedPuzzles();return PUZZLES.findIndex((_,i)=>!solved.includes(i+1))+1||1};
+function solvedDays(){const list=readStore(DAILY_KEY);return Array.isArray(list)?list.filter(n=>Number.isInteger(n)&&n>0):[]}
+// Số ngày giải liên tiếp tính tới hôm nay; hôm nay chưa giải thì chuỗi tới hôm qua vẫn còn.
+function dailyStreak(){
+  const days=new Set(solvedDays());let day=today(),count=0;if(!days.has(day))day--;
+  while(days.has(day)){count++;day--}
+  return count;
+}
 function renderPuzzles(){
   if(!puzzle)return;
+  const done=solvedDays().includes(today()),streak=dailyStreak();
+  $('#daily').classList.toggle('active',puzzle===DAILY);$('#daily').classList.toggle('solved',done);
+  $('#daily').textContent=`Thế hôm nay · ${dailyPuzzle(today())[0]} nước${done?' · đã giải':''}${streak?` · chuỗi ${streak} ngày`:''}`;
   const solved=solvedPuzzles();
   $('#puzzle-count').textContent=`đã giải ${solved.length}/${PUZZLES.length}`;
   $('#puzzle-list').innerHTML=PUZZLES.map(([n],i)=>`<button data-puzzle="${i+1}" class="level-${n} ${i+1===puzzle?'active':''} ${solved.includes(i+1)?'solved':''}" aria-label="Cờ thế ${i+1}, thắng trong ${n} nước${solved.includes(i+1)?', đã giải':''}">${i+1}</button>`).join('');
@@ -630,6 +696,7 @@ $('#duo-mode').onclick=()=>chooseOpponent('duo');
 $('#puzzle-mode').onclick=()=>chooseOpponent('puzzle');
 $('#online-mode').onclick=()=>chooseOpponent('online');
 $('#puzzle-list').onclick=e=>{const button=e.target.closest('[data-puzzle]');if(button){choosePuzzle(Number(button.dataset.puzzle));togglePanel(false)}};
+$('#daily').onclick=()=>{choosePuzzle(DAILY);togglePanel(false)};
 $('#standard-mode').onclick=()=>chooseMode('standard');
 $('#hidden-mode').onclick=()=>chooseMode('hidden');
 $('#open-panel').onclick=()=>togglePanel(true);
@@ -656,10 +723,10 @@ const buttonSounds={undo:'undo','result-undo':'undo',hint:'hint','new-game':'sta
 document.addEventListener('click',e=>{const button=e.target.closest('button');if(button&&button.id!=='tea')playSound(buttonSounds[button.id]||'tap')});
 $('#result-new').onclick=()=>{
   if(online){sendOnline({type:'again'});return}
-  $('#result').close();if(puzzle&&!playerLost())choosePuzzle(puzzle%PUZZLES.length+1);else start()};
+  $('#result').close();if(puzzle&&!playerLost())choosePuzzle(puzzle===DAILY?firstUnsolved():puzzle%PUZZLES.length+1);else start()};
 $('#result-undo').onclick=()=>{$('#result').close();undo()};
 $('#result-close').onclick=()=>$('#result').close();
-$('#hint').onclick=showHint;
+$('#hint').onclick=()=>{if(ended)openReview();else showHint()};
 $('#open-stats').onclick=openStats;
 $('#stats-close').onclick=()=>$('#stats').close();
 $('#stats-clear').onclick=()=>{if(confirm('Xóa toàn bộ thành tích đã lưu? Không lấy lại được.')){writeStore(GAMES_KEY,[]);openStats()}};
