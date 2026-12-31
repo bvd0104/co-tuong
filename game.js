@@ -23,7 +23,7 @@ function render(){
     const p=board[r][c];
     if(p){const q=document.createElement('span');q.className='piece '+(side(p)==='r'?'red':'');q.textContent=names[p[1]];el.append(q)}
     if(selected&&selected[0]===r&&selected[1]===c)el.classList.add('selected');
-    if(legal.some(m=>m.to[0]===r&&m.to[1]===c))el.classList.add('legal',p?'capture':'');
+    if(legal.some(m=>m.to[0]===r&&m.to[1]===c)){el.classList.add('legal');if(p)el.classList.add('capture')}
     if(lastMove&&[lastMove.from,lastMove.to].some(a=>a[0]===r&&a[1]===c))el.classList.add('last');
     if(hintMove&&[hintMove.from,hintMove.to].some(a=>a[0]===r&&a[1]===c))el.classList.add('last');
     el.onclick=()=>click(r,c);boardEl.append(el);
